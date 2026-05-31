@@ -1,7 +1,7 @@
-import { FormField, TemplateDefinition } from "./FormBuilderPage";
+import { FormField, TemplateDefinition, ApprovalRole } from "./FormBuilderPage";
 
 export type DocumentData = Record<string, string>;
-type Approver = { name: string; title: string; order: number };
+type Approver = { name: string; title: string; order: number; role?: ApprovalRole };
 
 function ApprovalTable({ approvers, writer }: { approvers: Approver[]; writer: string }) {
   const cols = [{ name: writer, title: "기안자", order: 0 }, ...approvers];
@@ -10,17 +10,17 @@ function ApprovalTable({ approvers, writer }: { approvers: Approver[]; writer: s
       <p className="text-xs text-gray-400 mb-1">결재</p>
       <div className="border border-gray-400 overflow-hidden" style={{ minWidth: 160 }}>
         <div className="flex">
-          {cols.map((col) => (
-            <div key={col.order} className="flex-1 border-r border-gray-400 last:border-r-0 text-center py-1 px-2 bg-gray-50">
+          {cols.map((col, idx) => (
+            <div key={`${col.order}-${col.name}-${idx}`} className="flex-1 border-r border-gray-400 last:border-r-0 text-center py-1 px-2 bg-gray-50">
               <p className="text-xs text-gray-600" style={{ fontWeight: 600 }}>
-                {col.order === 0 ? "기안자" : `${col.order}차 결재`}
+                {col.order === 0 ? "기안자" : col.role ?? `${col.order}차 결재`}
               </p>
             </div>
           ))}
         </div>
         <div className="flex" style={{ minHeight: 40 }}>
-          {cols.map((col) => (
-            <div key={col.order} className="flex-1 border-r border-gray-400 last:border-r-0 bg-white flex items-center justify-center py-2 px-1">
+          {cols.map((col, idx) => (
+            <div key={`${col.order}-${col.name}-${idx}`} className="flex-1 border-r border-gray-400 last:border-r-0 bg-white flex items-center justify-center py-2 px-1">
               <div className="text-center">
                 <p className="text-xs text-gray-800" style={{ fontWeight: 600 }}>{col.name}</p>
                 <p className="text-xs text-gray-500">{col.title}</p>

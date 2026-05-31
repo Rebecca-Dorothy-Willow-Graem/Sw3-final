@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import {
   ChevronDown, Paperclip, CheckCircle2, ChevronRight, User, X, AlertCircle,
   Lock, Info, Clock, Check, Building2, Calendar, Shield, FileText, Hash, Send,
-  AlertTriangle, ArrowDown, Plus, Zap, Search
+  AlertTriangle, ArrowDown, Plus, Zap, Search, RefreshCw
 } from "lucide-react";
 import {
   RichEditorPanel, isDocumentDataFilled, buildContentSnapshot, type DocumentData,
@@ -18,24 +18,49 @@ type Approver = {
 };
 
 const MOCK_EMPLOYEES = [
+  { id: "e0", name: "김기훈", title: "팀장", dept: "IT 기획팀", initials: "기" },
+  { id: "e4", name: "이수연", title: "부장", dept: "전략기획본부", initials: "수" },
   { id: "e1", name: "유제형", title: "본부장", dept: "경영지원본부", initials: "유" },
-  { id: "e2", name: "강현후", title: "팀장", dept: "재무팀", initials: "강" },
+  { id: "e2", name: "강현후", title: "재무 책임자", dept: "재무팀", initials: "강" },
   { id: "e3", name: "신아람", title: "부장", dept: "인사팀", initials: "신" },
 ];
 
 type FileItem = { id: number; name: string; size: string; isPdf?: boolean };
 type OcrStatus = "processing" | "done";
+type AddApproverMode = "add" | "replace" | "parallel" | "reference" | "insert";
+type AddApproverTarget =
+  | { type: "parallel"; order: number; parallelGroup: number }
+  | { type: "reference" }
+  | { type: "insert"; afterOrder: number }
+  | null;
 
-function AddApproverModal({ onClose, onAdd }: { onClose: () => void; onAdd: (emp: typeof MOCK_EMPLOYEES[0]) => void; }) {
+const ADD_APPROVER_LABEL: Record<AddApproverMode, { title: string; action: string }> = {
+  add: { title: "결재자 수동 추가", action: "추가" },
+  replace: { title: "결재자 교체", action: "교체" },
+  parallel: { title: "병렬 합의자 추가", action: "합의 추가" },
+  reference: { title: "참조자 추가", action: "참조 추가" },
+  insert: { title: "중간 결재자 추가", action: "결재 추가" },
+};
+
+function AddApproverModal({
+  mode,
+  onClose,
+  onAdd,
+}: {
+  mode: AddApproverMode;
+  onClose: () => void;
+  onAdd: (emp: typeof MOCK_EMPLOYEES[0]) => void;
+}) {
   const [searchTerm, setSearchTerm] = useState("");
   const filtered = MOCK_EMPLOYEES.filter((e) => e.name.includes(searchTerm) || e.dept.includes(searchTerm));
+  const labels = ADD_APPROVER_LABEL[mode];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <motion.div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={onClose} />
       <motion.div className="relative bg-white rounded-2xl shadow-2xl w-[400px] max-h-[80vh] flex flex-col overflow-hidden border border-gray-200" initial={{ opacity: 0, scale: 0.94, y: 16 }} animate={{ opacity: 1, scale: 1, y: 0 }}>
         <div className="px-5 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-          <h3 className="text-gray-800 font-bold text-sm">결재자 수동 추가</h3>
+          <h3 className="text-gray-800 font-bold text-sm">{labels.title}</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors"><X size={18} /></button>
         </div>
         <div className="p-4 border-b border-gray-100 bg-white">
@@ -51,7 +76,9 @@ function AddApproverModal({ onClose, onAdd }: { onClose: () => void; onAdd: (emp
                 <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center shrink-0 border border-blue-200"><span className="text-xs text-blue-700 font-bold">{emp.initials}</span></div>
                 <div><p className="text-sm font-bold text-gray-800">{emp.name} <span className="text-xs font-medium text-gray-500">{emp.title}</span></p><p className="text-[11px] text-gray-400 mt-0.5">{emp.dept}</p></div>
               </div>
-              <button className="text-xs font-bold text-blue-600 bg-white border border-blue-200 px-3 py-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">추가</button>
+              <button className="text-xs font-bold text-blue-600 bg-white border border-blue-200 px-3 py-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                {labels.action}
+              </button>
             </div>
           ))}
           {filtered.length === 0 && <div className="text-center py-10 text-sm text-gray-400">검색 결과가 없습니다.</div>}
@@ -105,7 +132,19 @@ function Sk({ w = "w-full", h = "h-4", cls = "" }: { w?: string; h?: string; cls
 }
 function PageSkeleton() { return (<div className="p-6 space-y-5"><div className="flex items-center gap-2 mb-4"><Sk w="w-20" h="h-3" /><Sk w="w-2" h="h-3" /><Sk w="w-28" h="h-3" /></div><div className="flex gap-5"><div className="flex-1 bg-white rounded-lg border border-gray-200 overflow-hidden"><div className="px-6 py-4 border-b border-gray-200"><Sk w="w-36" h="h-5" /></div><div className="px-6 py-5 space-y-5"><div className="space-y-1.5"><Sk w="w-16" h="h-3" /><Sk h="h-10" cls="rounded-md" /></div><div className="space-y-2"><Sk w="w-20" h="h-3" /><Sk h="h-10" cls="rounded-md" /><Sk h="h-14" cls="rounded-md" /></div><div className="space-y-1.5"><Sk w="w-8" h="h-3" /><Sk h="h-10" cls="rounded-md" /></div><div className="space-y-1.5"><Sk w="w-20" h="h-3" /><div className="border border-gray-200 rounded-lg h-64 bg-gray-50" /></div></div></div><div className="w-60 space-y-4 shrink-0"><div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3"><Sk w="w-28" h="h-4" />{[...Array(6)].map((_, i) => (<div key={i} className="flex justify-between"><Sk w="w-16" h="h-3" /><Sk w="w-20" h="h-3" /></div>))}</div><div className="bg-white rounded-lg border border-gray-200 p-4 space-y-4"><Sk w="w-28" h="h-4" />{[...Array(3)].map((_, i) => (<div key={i} className="flex items-center gap-3"><Sk w="w-9" h="h-9" cls="rounded-full" /><div className="flex-1 space-y-1.5"><Sk w="w-16" h="h-3" /><Sk w="w-24" h="h-2.5" /></div></div>))}</div></div></div></div>); }
 
-function ApprovalTreeRenderer({ approvers }: { approvers: Approver[] }) {
+function ApprovalTreeRenderer({
+  approvers,
+  onReplace,
+  onRemove,
+  onAddParallel,
+  onAddSerialAfter,
+}: {
+  approvers: Approver[];
+  onReplace: (approverId: number) => void;
+  onRemove: (approverId: number) => void;
+  onAddParallel: (target: { order: number; parallelGroup: number }) => void;
+  onAddSerialAfter: (afterOrder: number) => void;
+}) {
   const stages: Array<{ type: "serial"; approver: Approver } | { type: "parallel"; approvers: Approver[] }> = [];
   const groups = new Map<number, Approver[]>();
   const serials: Approver[] = [];
@@ -143,7 +182,10 @@ function ApprovalTreeRenderer({ approvers }: { approvers: Approver[] }) {
 
   return (
     <div className="flex flex-col items-center gap-0">
-      {stages.map((stage, idx) => (
+      {stages.map((stage, idx) => {
+        const stageOrder = stage.type === "serial" ? stage.approver.order : stage.approvers[0].order;
+        const canInsertAfter = idx < stages.length - 1;
+        return (
         <div key={idx} className="flex flex-col items-center w-full">
           {idx > 0 && (
             <div className="flex flex-col items-center py-1">
@@ -154,7 +196,7 @@ function ApprovalTreeRenderer({ approvers }: { approvers: Approver[] }) {
 
           {stage.type === "serial" ? (
             <div className="flex flex-col items-center">
-              <div className="bg-white border border-gray-200 rounded-lg px-4 py-3 flex items-center gap-3 shadow-sm min-w-[160px]">
+              <div className="bg-white border border-gray-200 rounded-lg px-4 py-3 flex items-center gap-3 shadow-sm min-w-[220px]">
                 <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
                   <span className="text-xs text-blue-700" style={{ fontWeight: 700 }}>{stage.approver.initials}</span>
                 </div>
@@ -167,6 +209,10 @@ function ApprovalTreeRenderer({ approvers }: { approvers: Approver[] }) {
                   </div>
                   <p className="text-xs text-gray-400 mt-0.5">{stage.approver.title} · {stage.approver.dept}</p>
                   {stage.approver.canJunggyo && <span className="text-xs text-purple-600 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-full mt-1 inline-block">전결 가능</span>}
+                  <div className="flex gap-1.5 mt-2">
+                    <button onClick={() => onReplace(stage.approver.id)} className="flex items-center gap-0.5 text-xs text-gray-500 border border-gray-200 px-1.5 py-1 rounded hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-colors"><RefreshCw size={10} /> 교체</button>
+                    <button onClick={() => onRemove(stage.approver.id)} className="flex items-center gap-0.5 text-xs text-gray-500 border border-gray-200 px-1.5 py-1 rounded hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"><X size={10} /> 삭제</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -186,15 +232,37 @@ function ApprovalTreeRenderer({ approvers }: { approvers: Approver[] }) {
                           <span className={`text-xs px-1.5 py-0.5 rounded border ${ROLE_COLOR[a.role]}`}>{a.role}</span>
                         </div>
                         <p className="text-xs text-gray-400">{a.title} · {a.dept}</p>
+                        <div className="flex gap-1.5 mt-2">
+                          <button onClick={() => onReplace(a.id)} className="flex items-center gap-0.5 text-xs text-gray-500 border border-gray-200 px-1.5 py-1 rounded hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-colors"><RefreshCw size={10} /> 교체</button>
+                          <button onClick={() => onRemove(a.id)} className="flex items-center gap-0.5 text-xs text-gray-500 border border-gray-200 px-1.5 py-1 rounded hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"><X size={10} /> 삭제</button>
+                        </div>
                       </div>
                     </div>
                   ))}
+                  <button
+                    onClick={() => onAddParallel({
+                      order: stage.approvers[0].order,
+                      parallelGroup: stage.approvers[0].parallelGroup ?? 1,
+                    })}
+                    className="min-h-[86px] px-4 border border-dashed border-purple-300 rounded-lg text-xs text-purple-600 bg-white/70 hover:bg-purple-50 hover:border-purple-400 transition-colors flex items-center gap-1"
+                  >
+                    <Plus size={12} /> 합의자 추가
+                  </button>
                 </div>
               </div>
             </div>
           )}
+          {canInsertAfter && (
+            <button
+              onClick={() => onAddSerialAfter(stageOrder)}
+              className="mt-2 flex items-center gap-1 text-xs text-slate-500 border border-dashed border-slate-300 px-3 py-1.5 rounded-md bg-white hover:bg-slate-50 hover:text-blue-600 hover:border-blue-200 transition-colors"
+            >
+              <Plus size={11} /> 중간 결재자 추가
+            </button>
+          )}
         </div>
-      ))}
+      );
+      })}
     </div>
   );
 }
@@ -251,6 +319,8 @@ export function ApprovalDocumentPage() {
   const [showConstraintTooltip, setShowConstraintTooltip] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [roleLineApplied, setRoleLineApplied] = useState(true);
+  const [replaceApproverId, setReplaceApproverId] = useState<number | null>(null);
+  const [addApproverTarget, setAddApproverTarget] = useState<AddApproverTarget>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [documentData, setDocumentData] = useState<DocumentData>({});
@@ -269,41 +339,155 @@ export function ApprovalDocumentPage() {
   };
 
   const isTitleFilled = title.trim().length > 0;
+  const hasApprovers = approvers.length > 0;
   const isBodyFilled = isDocumentDataFilled(selectedTemplate, documentData);
-  const isSubmitEnabled = isTitleFilled && isBodyFilled;
+  const isSubmitEnabled = isTitleFilled && isBodyFilled && hasApprovers;
 
   const missingFields: string[] = [];
+  if (!hasApprovers) missingFields.push("결재자는 최소 1명 이상 지정해야 합니다.");
   if (!isTitleFilled) missingFields.push("제목을 입력해주세요.");
   if (!isBodyFilled) missingFields.push("서식 필수 항목을 완성해주세요.");
 
   const removeApprover = (id: number) => {
     const removed = approvers.find((a) => a.id === id);
+    const wasRoleLineApplied = roleLineApplied;
     setApprovers((prev) => prev.filter((a) => a.id !== id));
+    setRoleLineApplied(false);
     if (removed) {
       toast("결재자를 삭제했습니다.", {
         description: `${removed.name} ${removed.title}`,
         action: {
           label: "실행 취소",
-          onClick: () => setApprovers((prev) => {
-            const exists = prev.find((a) => a.id === id);
-            if (exists) return prev;
-            return [...prev, removed].sort((a, b) => a.order - b.order);
-          }),
+          onClick: () => {
+            setApprovers((prev) => {
+              const exists = prev.find((a) => a.id === id);
+              if (exists) return prev;
+              return [...prev, removed].sort((a, b) => a.order - b.order);
+            });
+            setRoleLineApplied(wasRoleLineApplied);
+          },
         },
         duration: 3000,
       });
     }
   };
 
-  const handleAddManualApprover = (emp: typeof MOCK_EMPLOYEES[0]) => {
-    const maxOrder = approvers.length > 0 ? Math.max(...approvers.map((a) => a.order)) : 0;
+  const handleResetApprovalLine = () => {
+    setApprovers(generateApproversFromTemplate(selectedTemplate));
+    setReplaceApproverId(null);
+    setAddApproverTarget(null);
+    setRoleLineApplied(true);
+    toast.success("선택한 양식의 기본 결재선을 다시 적용했습니다.");
+  };
+
+  const openAddApprover = (target: AddApproverTarget = null) => {
+    setReplaceApproverId(null);
+    setAddApproverTarget(target);
+    setShowAddApproverModal(true);
+  };
+
+  const openReplaceApprover = (approverId: number) => {
+    setAddApproverTarget(null);
+    setReplaceApproverId(approverId);
+    setShowAddApproverModal(true);
+  };
+
+  const addSerialApprover = (emp: typeof MOCK_EMPLOYEES[0], afterOrder?: number) => {
+    const nextOrder = afterOrder === undefined
+      ? (approvers.length > 0 ? Math.max(...approvers.map((a) => a.order)) + 1 : 1)
+      : afterOrder + 1;
     const newApprover: Approver = {
-      id: Date.now(), name: emp.name, title: emp.title, dept: emp.dept, initials: emp.initials,
-      order: maxOrder + 1, role: "결재",
+      id: Date.now(),
+      name: emp.name,
+      title: emp.title,
+      dept: emp.dept,
+      initials: emp.initials,
+      order: nextOrder,
+      role: "결재",
     };
-    setApprovers((prev) => [...prev, newApprover]);
+
+    setApprovers((prev) => {
+      const shifted = afterOrder === undefined
+        ? prev
+        : prev.map((a) => a.order > afterOrder ? { ...a, order: a.order + 1 } : a);
+      return [...shifted, newApprover].sort((a, b) => a.order - b.order);
+    });
     setRoleLineApplied(false);
-    toast.success(`${emp.name} ${emp.title}님이 결재선에 추가되었습니다.`);
+    toast.success(`${emp.name} ${emp.title}님이 결재자로 추가되었습니다.`);
+  };
+
+  const handleAddManualApprover = (emp: typeof MOCK_EMPLOYEES[0]) => {
+    if (replaceApproverId !== null) {
+      setApprovers((prev) =>
+        prev.map((approver) =>
+          approver.id === replaceApproverId
+            ? {
+                ...approver,
+                id: Date.now(),
+                name: emp.name,
+                title: emp.title,
+                dept: emp.dept,
+                initials: emp.initials,
+              }
+            : approver,
+        ),
+      );
+      setReplaceApproverId(null);
+      setAddApproverTarget(null);
+      setRoleLineApplied(false);
+      toast.success(`${emp.name} ${emp.title}님으로 결재자를 교체했습니다.`);
+      return;
+    }
+
+    const exists = approvers.some((a) => a.name === emp.name && a.title === emp.title);
+    if (exists) {
+      toast.warning("이미 결재선에 포함된 사용자입니다.");
+      return;
+    }
+
+    if (addApproverTarget?.type === "parallel") {
+      const newApprover: Approver = {
+        id: Date.now(),
+        name: emp.name,
+        title: emp.title,
+        dept: emp.dept,
+        initials: emp.initials,
+        order: addApproverTarget.order,
+        role: "합의",
+        parallelGroup: addApproverTarget.parallelGroup,
+      };
+      setApprovers((prev) => [...prev, newApprover].sort((a, b) => a.order - b.order));
+      setAddApproverTarget(null);
+      setRoleLineApplied(false);
+      toast.success(`${emp.name} ${emp.title}님이 병렬 합의자로 추가되었습니다.`);
+      return;
+    }
+
+    if (addApproverTarget?.type === "reference") {
+      const maxOrder = approvers.length > 0 ? Math.max(...approvers.map((a) => a.order)) : 0;
+      const newApprover: Approver = {
+        id: Date.now(),
+        name: emp.name,
+        title: emp.title,
+        dept: emp.dept,
+        initials: emp.initials,
+        order: maxOrder + 1,
+        role: "참조",
+      };
+      setApprovers((prev) => [...prev, newApprover]);
+      setAddApproverTarget(null);
+      setRoleLineApplied(false);
+      toast.success(`${emp.name} ${emp.title}님이 참조자로 추가되었습니다.`);
+      return;
+    }
+
+    if (addApproverTarget?.type === "insert") {
+      addSerialApprover(emp, addApproverTarget.afterOrder);
+      setAddApproverTarget(null);
+      return;
+    }
+
+    addSerialApprover(emp);
   };
 
   const handleFormChange = (tpl: TemplateDefinition) => {
@@ -312,6 +496,8 @@ export function ApprovalDocumentPage() {
     setDocumentData({});
     setApprovers(generateApproversFromTemplate(tpl));
     setRoleLineApplied(true);
+    setReplaceApproverId(null);
+    setAddApproverTarget(null);
     setTitle(`2026년 2분기 ${tpl.name} 기안`);
   };
 
@@ -423,7 +609,6 @@ export function ApprovalDocumentPage() {
   ];
 
   const hasParallel = approvers.some(a => a.parallelGroup !== undefined);
-  const hasApprovers = approvers.length > 0;
 
   return (
     <>
@@ -470,21 +655,37 @@ export function ApprovalDocumentPage() {
                         <label className="text-sm text-gray-700">결재선 <span className="text-red-500">*</span></label>
                         <div className="flex items-center gap-2">
                           {roleLineApplied && <span className="flex items-center gap-1 text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200"><CheckCircle2 size={11} /> Role 자동 매핑</span>}
+                          <button onClick={() => openAddApprover({ type: "reference" })} className="flex items-center gap-1 text-xs text-slate-600 bg-white border border-slate-200 px-2 py-1 rounded-md hover:bg-slate-50 hover:text-blue-600 transition-colors">
+                            <Plus size={11} /> 참조자 추가
+                          </button>
+                          {!roleLineApplied && (
+                            <button onClick={handleResetApprovalLine} className="flex items-center gap-1 text-xs text-blue-600 bg-blue-50 border border-blue-200 px-2 py-1 rounded-md hover:bg-blue-100 transition-colors">
+                              <RefreshCw size={11} /> 자동 결재선 다시 적용
+                            </button>
+                          )}
                         </div>
                       </div>
 
-                      {roleLineApplied && (
-                        <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-md px-3 py-2">
-                          <Info size={12} className="text-blue-500 mt-0.5 shrink-0" />
-                          <p className="text-xs text-blue-700">선택하신 양식({selectedTemplate.name})에 맞추어 결재선이 자동 설정되었습니다.</p>
-                        </div>
-                      )}
+                      <div className={`flex items-start gap-2 border rounded-md px-3 py-2 ${roleLineApplied ? "bg-blue-50 border-blue-200" : "bg-amber-50 border-amber-200"}`}>
+                        <Info size={12} className={`${roleLineApplied ? "text-blue-500" : "text-amber-600"} mt-0.5 shrink-0`} />
+                        <p className={`text-xs ${roleLineApplied ? "text-blue-700" : "text-amber-700"}`}>
+                          {roleLineApplied
+                            ? `선택하신 양식(${selectedTemplate.name})에 맞추어 결재선이 자동 설정되었습니다.`
+                            : "결재선이 수동 수정되었습니다. 삭제한 자동할당 결재자는 '자동 결재선 다시 적용'으로 복구할 수 있습니다."}
+                        </p>
+                      </div>
 
                       {hasParallel ? (
                         <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                          <ApprovalTreeRenderer approvers={approvers} />
+                          <ApprovalTreeRenderer
+                            approvers={approvers}
+                            onReplace={openReplaceApprover}
+                            onRemove={removeApprover}
+                            onAddParallel={(target) => openAddApprover({ type: "parallel", ...target })}
+                            onAddSerialAfter={(afterOrder) => openAddApprover({ type: "insert", afterOrder })}
+                          />
                           <div className="flex justify-center mt-4">
-                            <button onClick={() => setShowAddApproverModal(true)} className="flex items-center gap-1 text-xs text-blue-600 border border-dashed border-blue-300 px-4 py-2 rounded-md hover:bg-blue-50 transition-colors"><Plus size={12} /> 결재자 추가</button>
+                            <button onClick={() => openAddApprover()} className="flex items-center gap-1 text-xs text-blue-600 border border-dashed border-blue-300 px-4 py-2 rounded-md hover:bg-blue-50 transition-colors"><Plus size={12} /> 마지막 결재자 추가</button>
                           </div>
                         </div>
                       ) : (
@@ -497,15 +698,21 @@ export function ApprovalDocumentPage() {
                                 <div><p className="text-xs text-gray-800" style={{ fontWeight: 600 }}>{approver.name}</p><p className="text-xs text-gray-500">{approver.title} · {approver.dept}</p></div>
                                 <span className={`ml-1 text-xs border px-1.5 py-0.5 rounded ${approver.role === "검토" ? "bg-emerald-50 text-emerald-600 border-emerald-200" : approver.role === "합의" || approver.role === "재무합의" ? "bg-purple-50 text-purple-600 border-purple-200" : "bg-blue-50 text-blue-600 border-blue-200"}`}>{approver.role}</span>
                                 {approver.canJunggyo && <span className="text-xs bg-purple-50 text-purple-600 border border-purple-200 px-1.5 py-0.5 rounded ml-1">전결</span>}
-                                <button onClick={() => removeApprover(approver.id)} className="ml-1 w-4 h-4 flex items-center justify-center rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"><X size={10} /></button>
+                                <button onClick={() => openReplaceApprover(approver.id)} className="ml-1 flex items-center gap-0.5 text-xs text-gray-500 border border-gray-200 px-1.5 py-1 rounded hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-colors"><RefreshCw size={10} /> 교체</button>
+                                <button onClick={() => removeApprover(approver.id)} className="flex items-center gap-0.5 text-xs text-gray-500 border border-gray-200 px-1.5 py-1 rounded hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"><X size={10} /> 삭제</button>
                               </div>
+                              {idx < approvers.length - 1 && (
+                                <button onClick={() => openAddApprover({ type: "insert", afterOrder: approver.order })} className="text-xs text-slate-500 border border-dashed border-slate-300 px-2 py-1 rounded hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-colors">
+                                  중간 추가
+                                </button>
+                              )}
                             </div>
                           ))}
-                          <button onClick={() => setShowAddApproverModal(true)} className="flex items-center gap-1 text-xs text-blue-600 border border-dashed border-blue-300 px-3 py-2 rounded-md hover:bg-blue-50 transition-colors"><Plus size={11} /> 결재자 추가</button>
+                          <button onClick={() => openAddApprover()} className="flex items-center gap-1 text-xs text-blue-600 border border-dashed border-blue-300 px-3 py-2 rounded-md hover:bg-blue-50 transition-colors"><Plus size={11} /> 결재자 추가</button>
                         </div>
                       )}
 
-                      {!hasApprovers && <p className="text-xs text-red-600 flex items-center gap-1"><AlertCircle size={11} /> 결재선이 지정되지 않았습니다. 결재자를 추가해 주세요.</p>}
+                      {!hasApprovers && <p className="text-xs text-red-600 flex items-center gap-1"><AlertCircle size={11} /> 결재자는 최소 1명 이상 지정해야 합니다.</p>}
                     </div>
 
                     <div className="border-t border-gray-100" />
@@ -527,7 +734,7 @@ export function ApprovalDocumentPage() {
                         templateSchema={selectedTemplate}
                         documentData={documentData}
                         onChange={handleFieldChange}
-                        approvers={approvers.map((a) => ({ name: a.name, title: a.title, order: a.order }))}
+                        approvers={approvers.map((a) => ({ name: a.name, title: a.title, order: a.order, role: a.role }))}
                         writer="박도윤" dept="IT 기획팀" date="2026-05-05" docNo="자동 부여"
                       />
                     </div>
@@ -636,7 +843,17 @@ export function ApprovalDocumentPage() {
         )}
       </AnimatePresence>
 
-      {showAddApproverModal && <AddApproverModal onClose={() => setShowAddApproverModal(false)} onAdd={handleAddManualApprover} />}
+      {showAddApproverModal && (
+        <AddApproverModal
+          mode={replaceApproverId !== null ? "replace" : addApproverTarget?.type === "parallel" ? "parallel" : addApproverTarget?.type === "reference" ? "reference" : addApproverTarget?.type === "insert" ? "insert" : "add"}
+          onClose={() => {
+            setShowAddApproverModal(false);
+            setReplaceApproverId(null);
+            setAddApproverTarget(null);
+          }}
+          onAdd={handleAddManualApprover}
+        />
+      )}
       {showSubmitModal && <SubmitConfirmModal formType={selectedTemplate.name} approvers={approvers.map((a) => ({ name: a.name, title: a.title }))} onConfirm={handleConfirmSubmit} onClose={() => setShowSubmitModal(false)} isSubmitting={isSubmitting} />}
     </>
   );
